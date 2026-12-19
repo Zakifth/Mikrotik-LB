@@ -5,6 +5,7 @@
 <title>MikroTik Load Balance Generator — HarzCore</title>
 <meta name="claude:search" content="Generator script RouterOS untuk load balancing MikroTik. Isi data ISP, interface, dan LAN, lalu salin script PCC atau ECMP dengan failover. Mirip tools konfigurasi jaringan atau script builder.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <style>
 :root {
   --bg: #f1f5f9;
@@ -383,6 +384,34 @@ textarea#out:focus {
   margin: 0;
   font-weight: 500;
 }
+
+/* Theme switch */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+.theme-switch {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--panel-alt);
+}
+
+.theme-switch button {
+  border: 0;
+  border-radius: 0;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  background: transparent;
+  color: var(--mute);
+  box-shadow: none;
+}
+
+.theme-switch button[aria-pressed="true"],
+.theme-switch button[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--acc-grad);
+  color: var(--accink);
+}
 </style>
 </head>
 <body>
@@ -391,6 +420,11 @@ textarea#out:focus {
     <div class="brand-title">
       <h1>MikroTik Load Balance Generator by HarzCore</h1>
       <p class="sub">Isi data ISP dan LAN di kiri, script RouterOS langsung jadi di kanan.</p>
+    </div>
+    <div class="theme-switch" role="group" aria-label="Tema">
+      <button type="button" data-theme-set="auto">Auto</button>
+      <button type="button" data-theme-set="light">Terang</button>
+      <button type="button" data-theme-set="dark">Gelap</button>
     </div>
     <img src="logo-harzcore.png" alt="HarzCore Logo" class="brand-logo">
   </header>
@@ -626,6 +660,21 @@ $("copy").onclick=function(){
 };
 ["method","ver","cls","alname","lansub","addip","nat"].forEach(function(i){$(i).addEventListener("change",stale)});
 renderWans();renderPins();
+
+function setTheme(t){
+  var r=document.documentElement,mode=(t==="light"||t==="dark")?t:"auto";
+  if(mode==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",mode);
+  document.querySelectorAll("[data-theme-set]").forEach(function(b){
+    b.setAttribute("aria-pressed",String(b.dataset.themeSet===mode));
+  });
+  try{localStorage.setItem("theme",mode)}catch(e){}
+}
+document.querySelectorAll("[data-theme-set]").forEach(function(b){
+  b.onclick=function(){setTheme(b.dataset.themeSet)};
+});
+var savedTheme="auto";
+try{savedTheme=localStorage.getItem("theme")||"auto"}catch(e){}
+setTheme(savedTheme);
 </script>
 </body>
 </html>
