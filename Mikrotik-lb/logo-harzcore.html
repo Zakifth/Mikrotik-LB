@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>MikroTik Load Balance Generator — HarzCore</title>
+<meta name="claude:search" content="Generator script RouterOS untuk load balancing MikroTik. Isi data ISP, interface, dan LAN, lalu salin script PCC atau ECMP dengan failover. Mirip tools konfigurasi jaringan atau script builder.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root {
+  --bg: #f1f5f9;
+  --bg-grad: radial-gradient(circle at top right, #e0f2fe 0%, transparent 45%),
+             radial-gradient(circle at bottom left, #dbeafe 0%, transparent 40%);
+  --panel: #ffffff;
+  --panel-alt: #f8fafc;
+  --ink: #0f172a;
+  --mute: #475569;
+  --line: #cbd5e1;
+  --acc: #0284c7;
+  --acc-hover: #0369a1;
+  --acc-grad: linear-gradient(135deg, #0066ff 0%, #0ea5e9 100%);
+  --accink: #ffffff;
+  --code: #0b1120;
+  --codeink: #7dd3fc;
+  --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --radius: 14px;
+  --radius-sm: 9px;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #070d19;
+    --bg-grad: radial-gradient(circle at top right, rgba(14, 165, 233, 0.14) 0%, transparent 45%),
+               radial-gradient(circle at bottom left, rgba(37, 99, 235, 0.12) 0%, transparent 45%);
+    --panel: #0f172a;
+    --panel-alt: #131f37;
+    --ink: #f1f5f9;
+    --mute: #94a3b8;
+    --line: #1e293b;
+    --acc: #38bdf8;
+    --acc-hover: #7dd3fc;
+    --acc-grad: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+    --accink: #ffffff;
+    --code: #040812;
+    --codeink: #7dd3fc;
+    --shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.45);
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #070d19;
+  --bg-grad: radial-gradient(circle at top right, rgba(14, 165, 233, 0.14) 0%, transparent 45%),
+             radial-gradient(circle at bottom left, rgba(37, 99, 235, 0.12) 0%, transparent 45%);
+  --panel: #0f172a;
+  --panel-alt: #131f37;
+  --ink: #f1f5f9;
+  --mute: #94a3b8;
+  --line: #1e293b;
+  --acc: #38bdf8;
+  --acc-hover: #7dd3fc;
+  --acc-grad: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+  --accink: #ffffff;
+  --code: #040812;
+  --codeink: #7dd3fc;
+  --shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.45);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg);
+  background-image: var(--bg-grad);
+  background-attachment: fixed;
+  color: var(--ink);
+  font: 14.5px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 18px 56px;
+}
+
+/* Header & Logo */
+.brand-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 18px 24px;
+  margin-bottom: 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.brand-logo {
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.brand-title {
+  flex: 1;
+  min-width: 240px;
+}
+
+h1 {
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  margin: 0 0 2px;
+  background: var(--acc-grad);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+p.sub {
+  margin: 0;
+  color: var(--mute);
+  font-size: 0.92rem;
+}
+
+/* Layout Grid */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .grid { grid-template-columns: 1fr; }
+  .brand-header { flex-direction: column; align-items: flex-start; }
+}
+
+/* Cards / Boxes */
+.box {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+  transition: border-color 0.2s ease;
+}
+
+.box:hover {
+  border-color: rgba(2, 132, 199, 0.45);
+}
+
+h2 {
+  font-size: 1.02rem;
+  font-weight: 700;
+  margin: 0 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+
+h2::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 16px;
+  border-radius: 99px;
+  background: var(--acc-grad);
+}
+
+/* Inputs & Labels */
+label {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+
+input, select, textarea {
+  width: 100%;
+  margin-top: 5px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-alt);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--acc);
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 520px) {
+  .row { grid-template-columns: 1fr; }
+}
+
+/* WAN & Pin sub-cards */
+.wan {
+  background: var(--panel-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.wan header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--acc);
+}
+
+.wan header button {
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.3);
+  background: transparent;
+}
+
+.wan header button:hover {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: #ef4444;
+}
+
+/* Buttons */
+button {
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--panel-alt);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--acc);
+  color: var(--acc);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button.p {
+  background: var(--acc-grad);
+  color: var(--accink);
+  border: 0;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+}
+
+button.p:hover:not(:disabled) {
+  color: var(--accink);
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.45);
+  filter: brightness(1.05);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Checkboxes */
+.chk {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--ink);
+  font-weight: 600;
+  margin-bottom: 4px;
+  cursor: pointer;
+}
+
+.chk input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #0284c7;
+  cursor: pointer;
+}
+
+/* Right Output Panel */
+.output-panel {
+  position: sticky;
+  top: 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+}
+
+.bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+pre, textarea#out {
+  width: 100%;
+  min-height: 460px;
+  background: var(--code);
+  color: var(--codeink);
+  font: 12.5px/1.6 ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  overflow: auto;
+  resize: vertical;
+  white-space: pre;
+  margin-top: 0;
+}
+
+textarea#out:focus {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+/* Helper / Notes / Errors */
+.err {
+  color: #ef4444;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.err:not(:empty) {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.note {
+  font-size: 0.82rem;
+  color: var(--mute);
+  line-height: 1.5;
+  margin: 8px 0 0;
+}
+
+.hint {
+  display: block;
+  font-size: 0.77rem;
+  font-weight: 400;
+  color: var(--mute);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+#msg {
+  margin: 0;
+  font-weight: 500;
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="brand-header">
+    <div class="brand-title">
+      <h1>MikroTik Load Balance Generator by HarzCore</h1>
+      <p class="sub">Isi data ISP dan LAN di kiri, script RouterOS langsung jadi di kanan.</p>
+    </div>
+    <img src="logo-harzcore.png" alt="HarzCore Logo" class="brand-logo">
+  </header>
+
+<div class="grid">
+<div>
+  <div class="box">
+    <h2>Metode &amp; versi</h2>
+    <div class="row">
+      <label>Metode
+        <select id="method">
+          <option value="pcc">PCC (per koneksi, bisa rasio)</option>
+          <option value="ecmp">ECMP (simpel, tanpa mangle)</option>
+          <option value="pisah">Pisah traffic saja (tanpa load balance)</option>
+        </select></label>
+      <label>RouterOS
+        <select id="ver"><option value="7">v7</option><option value="6">v6</option></select></label>
+    </div>
+    <p class="note">PCC: pembagian mengikuti weight, cocok kalau bandwidth ISP berbeda. ECMP: lebih simpel, tapi pembagiannya kurang presisi. Pisah traffic saja: semua traffic lewat ISP pertama (ISP lain jadi cadangan), hanya aturan di bagian Pisah traffic yang lewat ISP lain. RouterOS v7 memakai /routing table, v6 tidak.</p>
+    <label id="clsL" style="margin-top:12px;">PCC classifier
+      <select id="cls"><option>both-addresses-and-ports</option><option>both-addresses</option><option>src-address</option></select><small class="hint">Cara membagi koneksi. both-addresses-and-ports paling merata, pakai ini kalau tidak yakin.</small></label>
+  </div>
+
+  <div class="box">
+    <h2>Pelanggan</h2>
+    <div class="row">
+      
+      <label>Address list pelanggan yang di-load balance<input id="alname" value="LB_CLIENT"><small class="hint">Nama address list berisi IP pelanggan yang mau dibagi ke beberapa ISP. Kalau sudah ada di firewall, tulis namanya.</small></label>
+    </div>
+    
+    <label>Buat address list pelanggan dari subnet/IP (opsional, pisah koma)<input id="lansub" value="" placeholder="contoh: 192.168.88.0/24"><small class="hint">Isi kalau list pelanggan belum ada, script akan membuatnya. Kosongkan kalau sudah ada. Contoh: 192.168.88.0/24,192.168.10.5</small></label>
+    <label>Tujuan yang tidak di-balance (opsional, pisah koma)<input id="bypass" value="" placeholder="contoh: 192.168.0.0/16,10.0.0.0/8"><small class="hint">Tujuan yang tidak boleh lewat ISP, misalnya jaringan lokal atau modem ISP. Boleh dikosongkan.</small></label>
+  </div>
+
+  <div class="box">
+    <h2>ISP / WAN</h2>
+    <div id="wans"></div>
+    <button id="add">+ Tambah ISP</button>
+    <p class="note">Weight adalah rasio pembagian koneksi antar ISP. Contoh: weight 2 dan 1 berarti ISP pertama dapat 2/3 koneksi dan ISP kedua 1/3. Isi sesuai perbandingan bandwidth. Kalau metode Pisah traffic saja, weight diabaikan dan urutan ISP menentukan prioritas: ISP 1 jadi jalur utama, ISP berikutnya cadangan.</p>
+  </div>
+
+  <div class="box">
+    <h2>Pisah traffic (opsional)</h2>
+    <p class="note" style="margin-top:0;margin-bottom:10px;">Paksa traffic tertentu lewat satu ISP saja, tidak ikut dibagi rata. Aturan ini diproses sebelum load balance. Kosongkan kalau tidak perlu.</p>
+    <div id="pins"></div>
+    <button id="addpin">+ Tambah aturan</button>
+  </div>
+  <div class="box">
+    <h2>Opsi</h2>
+    <label class="chk"><input type="checkbox" id="addip" checked> Sertakan DHCP client untuk WAN (IP otomatis dari ISP)</label>
+    <small class="hint" style="margin-bottom:12px;">Pakai kalau IP WAN diberikan ISP lewat DHCP. Matikan kalau IP WAN statis atau sudah diset.</small>
+    <label class="chk"><input type="checkbox" id="nat" checked> Sertakan masquerade NAT</label>
+    <small class="hint">Supaya pelanggan bisa internetan lewat tiap ISP. Matikan hanya kalau NAT sudah ada.</small>
+    
+  </div>
+</div>
+
+<div class="output-panel">
+  <div class="bar">
+    <button class="p" id="gen">Generate script</button>
+    <button id="copy" disabled>Salin script</button>
+    <span id="msg" class="note"></span>
+  </div>
+  <div id="err" class="err"></div>
+  <textarea id="out" readonly spellcheck="false" placeholder="Isi data di kiri, lalu klik Generate script."></textarea>
+  <p class="note">Paste di Terminal atau import sebagai .rsc. Cek dulu nama interface dan IP-nya, dan backup config sebelum jalanin (/system backup save).</p>
+</div>
+</div>
+</main>
+<script>
+var wans=[
+ {name:"ISP1",iface:"ether1",ip:"192.168.1.2/24",gw:"192.168.1.1",w:1},
+ {name:"ISP2",iface:"ether2",ip:"192.168.2.2/24",gw:"192.168.2.1",w:1}
+];
+var $=function(i){return document.getElementById(i)};
+var pins=[];
+function splitl(s){return (s||"").split(",").map(function(x){return x.trim().replace(/^https?:\/\/([^\/]*).*$/i,"$1")}).filter(Boolean)}
+function renderPins(){
+  var h="";
+  pins.forEach(function(p,i){
+    if(p.isp>=wans.length)p.isp=0;
+    var o="";
+    wans.forEach(function(x,j){o+='<option value="'+j+'"'+(j===p.isp?' selected':'')+'>'+x.name+'</option>'});
+    h+='<div class="wan"><header><span>Aturan '+(i+1)+'</span><button data-pdel="'+i+'">Hapus</button></header>'
+    +'<div class="row"><label>Asal (IP pelanggan)<input data-p="'+i+'" data-pk="src" value="'+p.src+'"><small class="hint">IP atau subnet pelanggan yang dipaksa. Kosong = semua pelanggan di address list. Contoh: 192.168.88.50,192.168.88.60</small></label>'
+    +'<label>Tujuan<input data-p="'+i+'" data-pk="dst" value="'+p.dst+'"><small class="hint">IP, subnet, atau domain tujuan yang dipaksa. Kosong = semua tujuan. Contoh: 103.10.20.0/24 atau youtube.com,googlevideo.com,ytimg.com. Domain butuh DNS aktif di router dan tiap domain harus ditulis sendiri (tanpa wildcard).</small></label></div>'
+    +'<label>Keluar lewat<select data-p="'+i+'" data-pk="isp">'+o+'</select><small class="hint">Traffic yang cocok selalu lewat ISP ini dan tidak ikut dibagi. Tetap pindah ke ISP lain kalau ISP ini mati.</small></label></div>';
+  });
+  $("pins").innerHTML=h;
+}
+function clean(s){return String(s).trim().replace(/[^A-Za-z0-9]/g,"_")||"X"}
+
+function renderWans(){
+  var h="";
+  wans.forEach(function(x,i){
+    h+='<div class="wan"><header><span>ISP '+(i+1)+'</span>'+(wans.length>2?'<button data-del="'+i+'">Hapus</button>':'')+'</header>'
+    +'<div class="row"><label>Nama<input data-i="'+i+'" data-k="name" value="'+x.name+'"><small class="hint">Nama bebas dan harus unik. Contoh: Telkom, Biznet</small></label>'
+    +'<label>Interface<input data-i="'+i+'" data-k="iface" value="'+x.iface+'"><small class="hint">Port MikroTik tempat kabel ISP dicolok. Contoh: ether1</small></label></div>'
+    +'<div class="row">'
+    +'<label>Gateway<input data-i="'+i+'" data-k="gw" value="'+x.gw+'"><small class="hint">IP modem atau router ISP. Contoh: 192.168.1.1</small></label>'
+    +'<label>Weight<input type="number" min="1" max="10" data-i="'+i+'" data-k="w" value="'+x.w+'"><small class="hint">Rasio beban, angka 1 sampai 10. Samakan dengan perbandingan bandwidth. Contoh: ISP1 20 Mbps dan ISP2 10 Mbps, isi 2 dan 1. Sama besar, isi 1 dan 1.</small></label></div></div>';
+  });
+  $("wans").innerHTML=h;
+}
+
+function gen(){
+  var L=[],err=[];
+  var m=$("method").value,v=$("ver").value,cls=$("cls").value,lb=m==="pcc";
+  var sub=$("lansub").value.trim();
+  var tot=0;
+  wans.forEach(function(x){x.w=Math.max(1,parseInt(x.w)||1);tot+=x.w});
+  var names={};
+  wans.forEach(function(x,i){
+    x.n=clean(x.name);
+    if(names[x.n])err.push("Nama ISP harus unik: "+x.name);
+    names[x.n]=1;
+    if(!x.iface.trim()||!x.gw.trim())err.push("ISP "+(i+1)+": interface dan gateway wajib diisi");
+  });
+  pins.forEach(function(p,i){if(!splitl(p.src).length&&!splitl(p.dst).length)err.push("Pisah traffic "+(i+1)+": isi Asal atau Tujuan")});
+  if(m==="ecmp"&&pins.length)err.push("Pisah traffic hanya bisa dengan metode PCC");
+  if(m==="pisah"&&!pins.length)err.push("Isi minimal satu aturan di bagian Pisah traffic");
+  $("err").textContent=err.join(" | ");
+  $("clsL").style.display=m==="pcc"?"":"none";
+
+  if($("addip").checked){
+    L.push("/ip dhcp-client");
+    wans.forEach(function(x){L.push('add interface='+x.iface+' add-default-route=no use-peer-dns=no disabled=no comment="'+x.n+'"')});
+    L.push("");
+  }
+  if($("nat").checked){
+    L.push("/ip firewall nat");
+    wans.forEach(function(x){L.push('add chain=srcnat out-interface='+x.iface+' action=masquerade comment="NAT '+x.n+'"')});
+    L.push("");
+  }
+
+  if(m==="ecmp"){
+    var gws=[];
+    wans.forEach(function(x){for(var k=0;k<x.w;k++)gws.push(x.gw)});
+    L.push("/ip route");
+    L.push('add dst-address=0.0.0.0/0 gateway='+gws.join(",")+' check-gateway=ping comment="ECMP load balance"');
+    $("out").value=L.join("\n");return;
+  }
+
+  // PCC
+  if(v==="7"){
+    L.push("/routing table");
+    wans.forEach(function(x){L.push("add name=to_"+x.n+" fib")});
+    L.push("");
+  }
+  var al=$("alname").value.trim()||"LB_CLIENT";
+  var subs=sub.split(",").map(function(s){return s.trim()}).filter(Boolean);
+  var byp=($("bypass").value||"").split(",").map(function(s){return s.trim()}).filter(Boolean);
+  var pl=pins.map(function(p,i){return {n:i+1,s:splitl(p.src),d:splitl(p.dst),w:wans[Math.min(p.isp,wans.length-1)]}});
+  var pany=pl.some(function(p){return p.s.length||p.d.length});
+  if(subs.length||byp.length||pany){L.push("/ip firewall address-list");
+  pl.forEach(function(p){p.s.forEach(function(s){L.push('add list=PISAH_'+p.n+'_SRC address='+s+' comment="Pisah traffic '+p.n+'"')});p.d.forEach(function(s){L.push('add list=PISAH_'+p.n+'_DST address='+s+' comment="Pisah traffic '+p.n+'"')})});subs.forEach(function(s){L.push('add list='+al+' address='+s+' comment="Pelanggan load balance"')});byp.forEach(function(s){L.push('add list=LB_BYPASS address='+s+' comment="Tujuan tidak di-balance"')});L.push("")}
+  L.push("/ip firewall mangle");
+  if(byp.length)L.push('add chain=prerouting src-address-list='+al+' dst-address-list=LB_BYPASS action=accept comment="Tujuan lokal tidak di-balance"');
+  wans.forEach(function(x){
+    if(lb)L.push('add chain=prerouting in-interface='+x.iface+' connection-mark=no-mark action=mark-connection new-connection-mark='+x.n+'_conn passthrough=yes comment="Koneksi masuk '+x.n+'"');
+  });
+  pl.forEach(function(p){
+    if(!p.s.length&&!p.d.length)return;
+    var w=p.w,sl=p.s.length?'PISAH_'+p.n+'_SRC':al;
+    var f=' src-address-list='+sl+(p.d.length?' dst-address-list=PISAH_'+p.n+'_DST':'');
+    L.push('add chain=prerouting'+f+' dst-address-type=!local connection-mark=no-mark action=mark-connection new-connection-mark='+w.n+'_conn passthrough=yes comment="Pisah traffic '+p.n+' ke '+w.n+'"');
+    L.push('add chain=prerouting'+f+' connection-mark='+w.n+'_conn action=mark-routing new-routing-mark=to_'+w.n+' passthrough=no comment="Routing pisah traffic '+p.n+'"');
+  });
+  var r=0;
+  wans.forEach(function(x){
+    for(var k=0;lb&&k<x.w;k++){
+      L.push('add chain=prerouting src-address-list='+al+(byp.length?' dst-address-list=!LB_BYPASS':'')+' dst-address-type=!local connection-mark=no-mark per-connection-classifier='+cls+':'+tot+'/'+r+' action=mark-connection new-connection-mark='+x.n+'_conn passthrough=yes comment="PCC '+x.n+'"');
+      r++;
+    }
+  });
+  wans.forEach(function(x){
+    if(lb)L.push('add chain=prerouting src-address-list='+al+' connection-mark='+x.n+'_conn action=mark-routing new-routing-mark=to_'+x.n+' passthrough=no comment="Routing '+x.n+'"');
+  });
+  wans.forEach(function(x){
+    if(lb)L.push('add chain=output connection-mark='+x.n+'_conn action=mark-routing new-routing-mark=to_'+x.n+' passthrough=no comment="Output router '+x.n+'"');
+  });
+  L.push("");
+  L.push("/ip route");
+  var key=v==="7"?"routing-table":"routing-mark";
+  wans.forEach(function(x){
+    L.push('add dst-address=0.0.0.0/0 gateway='+x.gw+' '+key+'=to_'+x.n+' distance=1 check-gateway=ping comment="Utama '+x.n+'"');
+    var d=2;
+    wans.forEach(function(y){
+      if(y!==x){L.push('add dst-address=0.0.0.0/0 gateway='+y.gw+' '+key+'=to_'+x.n+' distance='+d+' check-gateway=ping comment="Failover '+x.n+' ke '+y.n+'"');d++}
+    });
+  });
+  wans.forEach(function(x,i){
+    L.push('add dst-address=0.0.0.0/0 gateway='+x.gw+' distance='+(i+1)+' check-gateway=ping comment="Main '+x.n+'"');
+  });
+  $("out").value=L.join("\n");
+}
+
+document.addEventListener("input",function(e){
+  var t=e.target;
+  if(t.dataset&&t.dataset.k){wans[t.dataset.i][t.dataset.k]=t.value;if(t.dataset.k==="name")renderPins()}
+  if(t.dataset&&t.dataset.pk){pins[t.dataset.p][t.dataset.pk]=t.dataset.pk==="isp"?(parseInt(t.value)||0):t.value}
+  stale();
+});
+document.addEventListener("click",function(e){
+  var t=e.target;
+  if(t.dataset&&t.dataset.del!==undefined){wans.splice(+t.dataset.del,1);renderWans();renderPins();stale()}
+  if(t.dataset&&t.dataset.pdel!==undefined){pins.splice(+t.dataset.pdel,1);renderPins();stale()}
+});
+$("add").onclick=function(){
+  var n=wans.length+1;
+  wans.push({name:"ISP"+n,iface:"ether"+n,ip:"192.168."+n+".2/24",gw:"192.168."+n+".1",w:1});
+  renderWans();renderPins();stale();
+};
+function stale(){
+  var had=!!$("out").value;
+  $("out").value="";$("copy").disabled=true;$("err").textContent="";
+  $("clsL").style.display=$("method").value==="pcc"?"":"none";
+  $("msg").textContent=had?"Isian berubah. Klik Generate lagi.":"";
+}
+$("addpin").onclick=function(){pins.push({src:"",dst:"",isp:0});renderPins();stale()};
+$("gen").onclick=function(){
+  gen();
+  var bad=!!$("err").textContent;
+  if(bad)$("out").value="";
+  $("copy").disabled=bad;
+  $("msg").textContent=bad?"Perbaiki isian dulu.":"Script jadi. Klik Salin script.";
+};
+$("copy").onclick=function(){
+  var o=$("out");o.select();
+  var ok=false;
+  try{ok=document.execCommand("copy")}catch(e){}
+  $("msg").textContent=ok?"Tersalin.":"Gagal otomatis. Teks sudah terpilih, tekan Ctrl+C.";
+};
+["method","ver","cls","alname","lansub","addip","nat"].forEach(function(i){$(i).addEventListener("change",stale)});
+renderWans();renderPins();
+</script>
+</body>
+</html>
